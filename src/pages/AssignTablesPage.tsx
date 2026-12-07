@@ -89,6 +89,8 @@ export default function AssignTablesPage() {
     });
   };
 
+  void handleDailyCheck; // bouton désactivé dans l'UI
+
   const toggleTable = (id: number) => {
     setSelectedTables(prev => prev.includes(id) ? prev.filter(t => t !== id) : [...prev, id]);
   };
@@ -163,7 +165,7 @@ export default function AssignTablesPage() {
 
       {/* Modal Assigner */}
       {showAssign && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowAssign(false)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowAssign(false)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-lg animate-slideUp max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">+ Assigner des tables</h3>
 
@@ -199,7 +201,7 @@ export default function AssignTablesPage() {
 
       {/* Modal Transférer */}
       {showReassign && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowReassign(false)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowReassign(false)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">🔀 Transférer les tables</h3>
             <p className="text-sm text-gray-500 mb-4">Transfère toutes les tables d'un serveur à un autre.</p>

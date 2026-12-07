@@ -106,7 +106,7 @@ export default function TablesPage() {
       {!loading && filtered.length === 0 && <p className="text-center text-gray-400 py-10">Aucune table</p>}
 
       {selected && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setSelected(null)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setSelected(null)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">Table {selected.numero}</h3>
             <p className="text-gray-500 mb-2">Zone : {selected.zone}</p><p className="text-gray-500 mb-4">Statut : {selected.statut}</p>
@@ -125,7 +125,7 @@ export default function TablesPage() {
       )}
 
       {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => { setShowForm(false); resetForm(); }}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => { setShowForm(false); resetForm(); }}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">{editing ? '✏️ Modifier' : '+ Nouvelle table'}</h3>
             <label className="block text-sm font-semibold text-gray-600 mb-1.5">Numéro</label>

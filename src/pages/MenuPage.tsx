@@ -274,7 +274,7 @@ export default function MenuPage() {
 
       {/* Modal plat */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 overflow-y-auto" onClick={() => { setShowForm(false); resetForm(); }}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4 overflow-y-auto" onClick={() => { setShowForm(false); resetForm(); }}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-md animate-slideUp my-8" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">{editing ? '✏️ Modifier' : '+ Nouveau plat'}</h3>
 
@@ -321,7 +321,7 @@ export default function MenuPage() {
 
       {/* Modal catégorie */}
       {showCatForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowCatForm(false)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowCatForm(false)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">+ Catégorie</h3>
             <label className="block text-sm font-semibold text-gray-600 mb-1.5">Nom</label>
@@ -337,7 +337,7 @@ export default function MenuPage() {
       )}
       {/* Modal Variantes */}
       {showVariantModal && variantMenu && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowVariantModal(false)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowVariantModal(false)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-md max-h-[80vh] overflow-y-auto animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-1">📋 Variantes</h3>
             <p className="text-sm text-gray-400 mb-4">{variantMenu.nom} — {variantMenu.variants?.length || 0} variante(s)</p>
@@ -386,7 +386,7 @@ export default function MenuPage() {
 
       {/* Modal Accompagnements */}
       {showAccompModal && accompMenu && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowAccompModal(false)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowAccompModal(false)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-md max-h-[80vh] overflow-y-auto animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-1">🎁 Accompagnements gratuits</h3>
             <p className="text-sm text-gray-400 mb-4">{accompMenu.nom} — {accompList.length} accompagnement(s)</p>

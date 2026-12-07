@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { restaurantApi, authApi, zonesApi } from '../services/api';
+import { restaurantApi, authApi, zonesApi, printerApi } from '../services/api';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../store';
 import { updateUser } from '../store/authSlice';
@@ -53,7 +53,7 @@ function ZonesManager() {
           className="mt-3 px-4 py-2 bg-orange-100 text-orange-600 rounded-xl text-sm font-semibold cursor-pointer hover:bg-orange-200">+ Ajouter une zone</button>
       </div>
       {showZoneForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowZoneForm(false)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowZoneForm(false)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">{editingZone ? 'Modifier' : 'Nouvelle'} zone</h3>
             <input value={zoneForm.nom} onChange={e => setZoneForm({...zoneForm, nom: e.target.value})} placeholder="Nom (ex: VIP)" className="w-full h-11 bg-gray-50 border rounded-xl px-4 mb-3" />
@@ -63,6 +63,152 @@ function ZonesManager() {
             <p className="text-xs text-gray-400 mb-3">1.0 = prix normal · 1.2 = +20% · 1.5 = +50%</p>
             <button onClick={handleSaveZone} className="w-full py-2.5 bg-orange-500 text-white rounded-xl font-bold cursor-pointer hover:bg-orange-600">Enregistrer</button>
             <button onClick={() => setShowZoneForm(false)} className="w-full mt-3 py-2 text-gray-400 cursor-pointer">Annuler</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ImprimanteConfig() {
+  const [config, setConfig] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [testing, setTesting] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ type: 'WINDOWS', ip: '', port: '9100', name: '', shareName: '', bluetoothDeviceName: '', charWidth: '42', autoPrint: true });
+  const toast = useToast();
+
+  const load = async () => {
+    try {
+      const { data } = await printerApi.getConfig();
+      setConfig(data);
+      setForm({ type: data.type || 'WINDOWS', ip: data.ip || '', port: String(data.port || 9100), name: data.name || '', shareName: data.shareName || '', bluetoothDeviceName: data.bluetoothDeviceName || '', charWidth: String(data.charWidth || 42), autoPrint: data.autoPrint !== false });
+    } catch {} finally { setLoading(false); }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const handleSave = async () => {
+    try {
+      await printerApi.updateConfig({ ...form, port: parseInt(form.port), charWidth: parseInt(form.charWidth) });
+      toast.success('Configuration imprimante mise à jour');
+      setShowForm(false);
+      load();
+    } catch (err: any) { toast.error(err.response?.data?.message || 'Erreur'); }
+  };
+
+  const handleTest = async () => {
+    setTesting(true);
+    try {
+      const { data } = await printerApi.testPrint();
+      if (data.ok) toast.success('✅ ' + data.message);
+      else toast.error('❌ ' + data.message);
+    } catch { toast.error('Erreur test impression'); }
+    finally { setTesting(false); }
+  };
+
+  return (
+    <div>
+      <label className="block text-sm font-semibold text-gray-600 mb-1.5 mt-4">🖨️ Config imprimante</label>
+      <div className="bg-gray-50 rounded-xl p-4 mb-2">
+        {loading ? (
+          <p className="text-xs text-gray-400 py-2">Chargement...</p>
+        ) : config ? (
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${config.type === 'NONE' ? 'bg-red-100 text-red-600' : config.type === 'BLUETOOTH' ? 'bg-purple-100 text-purple-600' : config.type === 'WINDOWS' ? 'bg-blue-100 text-blue-600' : 'bg-green-100 text-green-600'}`}>
+                {config.type === 'NONE' ? '⛔ Désactivée' : config.type === 'BLUETOOTH' ? '🔵 Bluetooth' : config.type === 'WINDOWS' ? '🖥️ Windows' : '🌐 Réseau'}
+              </span>
+              <div className="flex gap-2">
+                <button onClick={handleTest} disabled={testing} className="px-3 py-1 bg-green-100 text-green-700 rounded-lg text-xs font-semibold cursor-pointer hover:bg-green-200 disabled:opacity-60">
+                  {testing ? 'Test...' : '🧪 Tester'}
+                </button>
+                <button onClick={() => setShowForm(true)} className="px-3 py-1 bg-orange-100 text-orange-600 rounded-lg text-xs font-semibold cursor-pointer hover:bg-orange-200">
+                  ⚙️ Config
+                </button>
+              </div>
+            </div>
+            <p className="text-xs text-gray-500">
+              {config.type === 'WINDOWS' && `Imprimante: ${config.name} (partage: ${config.shareName}) · ${config.charWidth} car.`}
+              {config.type === 'NETWORK' && `IP: ${config.ip}:${config.port} · ${config.charWidth} car.`}
+              {config.type === 'BLUETOOTH' && `Bluetooth: ${config.bluetoothDeviceName || 'Non spécifié'} · ${config.charWidth} car.`}
+              {config.type === 'NONE' && 'Aucune imprimante configurée'}
+            </p>
+          </div>
+        ) : (
+          <div>
+            <p className="text-xs text-gray-400 mb-2">Aucune configuration</p>
+            <button onClick={() => setShowForm(true)} className="px-3 py-1 bg-orange-100 text-orange-600 rounded-lg text-xs font-semibold cursor-pointer hover:bg-orange-200">
+              ⚙️ Configurer
+            </button>
+          </div>
+        )}
+      </div>
+
+      {showForm && (
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowForm(false)}>
+          <div className="bg-white rounded-2xl p-6 w-full max-w-md animate-slideUp" onClick={e => e.stopPropagation()}>
+            <h3 className="text-lg font-bold mb-4">🖨️ Configuration imprimante</h3>
+
+            <label className="block text-sm font-semibold text-gray-600 mb-1.5">Type</label>
+            <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}
+              className="w-full h-11 bg-gray-50 border rounded-xl px-4 mb-4 cursor-pointer">
+              <option value="WINDOWS">🖥️ Windows (USB partagée)</option>
+              <option value="NETWORK">🌐 Réseau (Ethernet/WiFi)</option>
+              <option value="BLUETOOTH">🔵 Bluetooth</option>
+              <option value="NONE">⛔ Aucune (désactiver)</option>
+            </select>
+
+            {form.type === 'NETWORK' && (
+              <>
+                <label className="block text-sm font-semibold text-gray-600 mb-1.5">Adresse IP</label>
+                <input value={form.ip} onChange={e => setForm({ ...form, ip: e.target.value })} placeholder="192.168.1.100"
+                  className="w-full h-11 bg-gray-50 border rounded-xl px-4 mb-4" />
+                <label className="block text-sm font-semibold text-gray-600 mb-1.5">Port</label>
+                <input value={form.port} onChange={e => setForm({ ...form, port: e.target.value })} placeholder="9100"
+                  className="w-full h-11 bg-gray-50 border rounded-xl px-4 mb-4" />
+              </>
+            )}
+
+            {form.type === 'WINDOWS' && (
+              <>
+                <label className="block text-sm font-semibold text-gray-600 mb-1.5">Nom de l'imprimante</label>
+                <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="POS-80C"
+                  className="w-full h-11 bg-gray-50 border rounded-xl px-4 mb-4" />
+                <label className="block text-sm font-semibold text-gray-600 mb-1.5">Nom du partage</label>
+                <input value={form.shareName} onChange={e => setForm({ ...form, shareName: e.target.value })} placeholder="RECU"
+                  className="w-full h-11 bg-gray-50 border rounded-xl px-4 mb-4" />
+              </>
+            )}
+
+            {form.type === 'BLUETOOTH' && (
+              <div className="bg-purple-50 rounded-xl p-4 mb-4">
+                <label className="block text-sm font-semibold text-gray-600 mb-1.5">Nom du périphérique Bluetooth</label>
+                <input value={form.bluetoothDeviceName} onChange={e => setForm({ ...form, bluetoothDeviceName: e.target.value })} placeholder="Ex: EPSON TM-T88V"
+                  className="w-full h-11 bg-white border rounded-xl px-4 mb-2" />
+                <p className="text-xs text-purple-500">L'impression sera gérée par le navigateur via Web Bluetooth. Le contenu du ticket sera transmis au frontend pour envoi.</p>
+              </div>
+            )}
+
+            {form.type !== 'NONE' && (
+              <>
+                <label className="block text-sm font-semibold text-gray-600 mb-1.5">Largeur papier (caractères)</label>
+                <input type="number" value={form.charWidth} onChange={e => setForm({ ...form, charWidth: e.target.value })}
+                  className="w-full h-11 bg-gray-50 border rounded-xl px-4 mb-4" />
+                <label className="flex items-center gap-2 mb-4 cursor-pointer">
+                  <input type="checkbox" checked={form.autoPrint} onChange={e => setForm({ ...form, autoPrint: e.target.checked })}
+                    className="w-4 h-4 rounded accent-orange-500" />
+                  <span className="text-sm text-gray-600">Impression automatique après paiement</span>
+                </label>
+              </>
+            )}
+
+            <button onClick={handleSave}
+              className="w-full py-2.5 bg-orange-500 text-white rounded-xl font-bold cursor-pointer hover:bg-orange-600 mb-3">
+              💾 Enregistrer
+            </button>
+            <button onClick={() => setShowForm(false)}
+              className="w-full py-2 text-gray-400 cursor-pointer hover:text-gray-600">Annuler</button>
           </div>
         </div>
       )}
@@ -216,6 +362,7 @@ export default function ParametresPage() {
 
         <ZonesManager />
 
+        <ImprimanteConfig />
 
         <button onClick={handleSave} disabled={loading}
           className="w-full py-3 bg-orange-500 text-white rounded-xl font-bold cursor-pointer hover:bg-orange-600 disabled:opacity-60 transition-colors">

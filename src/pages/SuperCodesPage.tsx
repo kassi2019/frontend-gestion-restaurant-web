@@ -325,7 +325,7 @@ function GestionPlans() {
 
       {/* Modal formulaire */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowForm(false)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">{editing ? 'Modifier le plan' : 'Nouveau plan'}</h3>
             <label className="block text-sm font-semibold text-gray-600 mb-1.5">Nom</label>

@@ -30,7 +30,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       {children}
 
       {dialog && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[9999] p-4" onClick={() => setDialog(null)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-[9999] p-4" onClick={() => setDialog(null)}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm animate-slideUp overflow-hidden" onClick={e => e.stopPropagation()}>
             {/* Header */}
             <div className={`p-6 text-center ${dialog.danger ? 'bg-red-50' : 'bg-orange-50'}`}>

@@ -56,6 +56,7 @@ export default function CommandesPage() {
       if (cRes.data?.length > 0) setActiveCat(cRes.data[0].id);
     } catch {}
   };
+  void loadForCreate; // bouton « Nouvelle commande » désactivé dans l'UI
 
   // Charger au montage + écouter les événements socket pour recharger en temps réel
   // Polling automatique (15 secondes)
@@ -177,7 +178,7 @@ export default function CommandesPage() {
 
       {/* Modal détail */}
       {selected && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setSelected(null)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setSelected(null)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-lg max-h-[80vh] overflow-y-auto animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">Commande #{selected.id}</h3>
             <p className="text-sm text-gray-500">Table {selected.table?.numero} · {selected.statut.replace(/_/g, ' ')}</p>
@@ -200,7 +201,7 @@ export default function CommandesPage() {
 
       {/* Modal création commande */}
       {showCreate && (
-        <div className="fixed inset-0 bg-black/40 flex items-start justify-center z-50 p-4 overflow-y-auto" onClick={() => { setShowCreate(false); resetCreate(); }}>
+        <div className="modal-overlay fixed inset-0 flex items-start justify-center z-50 p-4 overflow-y-auto" onClick={() => { setShowCreate(false); resetCreate(); }}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-4xl my-4 animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">📝 Nouvelle commande</h3>
 

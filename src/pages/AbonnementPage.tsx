@@ -56,6 +56,7 @@ export default function AbonnementPage() {
     } catch (err: any) { toast.error(err.response?.data?.message || 'Code invalide'); }
     finally { setLoading(false); }
   };
+  void loading; void handleActiver; // bouton d'activation par code désactivé dans l'UI (ancien système)
 
   const initierPaiement = async () => {
     if (!selectedPlan) return;
@@ -149,7 +150,7 @@ export default function AbonnementPage() {
 
           {/* Modal paiement */}
           {showPlans && selectedPlan && configPaiement && (
-            <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowPlans(false)}>
+            <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowPlans(false)}>
               <div className="bg-white rounded-2xl p-6 w-full max-w-md animate-slideUp" onClick={e => e.stopPropagation()}>
                 <h3 className="text-lg font-extrabold text-gray-800 mb-2">💳 Paiement</h3>
                 <p className="text-sm text-gray-500 mb-4">
@@ -254,7 +255,7 @@ export default function AbonnementPage() {
 
       {/* Modal clôture */}
       {showCloture && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowCloture(false)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowCloture(false)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">🔒 Fermer le restaurant</h3>
             <p className="text-sm text-gray-500 mb-4">Choisissez la date et l'heure de réouverture.</p>

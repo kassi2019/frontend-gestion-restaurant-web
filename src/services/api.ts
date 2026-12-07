@@ -27,6 +27,7 @@ api.interceptors.response.use(
 export const authApi = {
   login: (data: { telephone: string; mot_de_passe: string }) => api.post('/auth/login', data),
   register: (data: any) => api.post('/auth/register', data),
+  creerRestaurant: (data: any) => api.post('/auth/creer-restaurant', data),
   getProfile: () => api.get('/auth/profile'),
   forgotPassword: (data: { telephone: string; newPassword: string }) => api.post('/auth/forgot-password', data),
   changePassword: (data: { oldPassword: string; newPassword: string }) => api.patch('/auth/password', data),
@@ -56,6 +57,11 @@ export const authApi = {
   supprimerCode: (id: number) => api.delete(`/auth/codes/${id}`),
   getDashboard: () => api.get('/auth/super-dashboard'),
   getHistorique: (restaurantId: number) => api.get(`/auth/historique/${restaurantId}`),
+  // Modules
+  getModules: () => api.get('/auth/modules'),
+  updateUserModules: (userId: number, moduleIds: number[]) => api.post(`/auth/users/${userId}/modules`, { moduleIds }),
+  getRestaurantModules: (restaurantId: number) => api.get(`/auth/restaurants/${restaurantId}/modules`),
+  setRestaurantModules: (restaurantId: number, moduleIds: number[]) => api.post(`/auth/restaurants/${restaurantId}/modules`, { moduleIds }),
 };
 
 export const menuApi = {
@@ -107,8 +113,8 @@ export const commandesApi = {
   assignerLivraison: (id: number, livreurId: number, adresse?: string, frais?: number) => api.patch(`/commandes/${id}/livraison`, { livreurId, adresse, frais }),
   updateStatutLivraison: (id: number, statut: string) => api.patch(`/commandes/${id}/livraison/statut`, { statut }),
   notifierPret: (id: number) => api.post(`/commandes/${id}/notifier-pret`),
-  updateDetailStatut: (id: number, detailId: number, statut: string) => api.patch(`/commandes/${id}/detail/${detailId}`, { statut }),
-  toutPret: (id: number) => api.patch(`/commandes/${id}/tout-pret`),
+  updateDetailStatut: (detailId: number, statut: string) => api.patch(`/commandes/details/${detailId}/statut`, { statut }),
+  toutPret: (tableId: number, destination: string) => api.post('/commandes/tout-pret', { tableId, destination }),
 };
 
 export const paiementApi = {
@@ -177,6 +183,11 @@ export const zonesApi = {
   delete: (id: number) => api.delete(`/zones/${id}`),
   assignTable: (zoneId: number, tableId: number) => api.post(`/zones/${zoneId}/assign-table`, { tableId }),
   unassignTable: (zoneId: number, tableId: number) => api.post(`/zones/${zoneId}/unassign-table`, { tableId }),
+};
+
+export const evaluationsApi = {
+  getAll: () => api.get('/evaluations'),
+  getMoyennes: () => api.get('/evaluations/moyennes'),
 };
 
 export const restaurantApi = {

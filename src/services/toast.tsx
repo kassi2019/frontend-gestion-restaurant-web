@@ -17,7 +17,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const add = useCallback((message: string, type: Toast['type']) => {
     const id = ++toastId;
-    setToasts(p => [...p, { id, message, type }]);
+    const text = typeof message === 'string' ? message
+      : Array.isArray(message) ? (message as unknown[]).join(' · ')
+      : (() => { try { return JSON.stringify(message); } catch { return String(message); } })();
+    setToasts(p => [...p, { id, message: text, type }]);
     setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), 4000);
   }, []);
 

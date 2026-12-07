@@ -1,10 +1,10 @@
 import { Component, type ReactNode } from 'react';
 
 interface Props { children: ReactNode; }
-interface State { hasError: boolean; error: Error | null; }
+interface State { hasError: boolean; error: Error | null; stack: string; }
 
 export default class ErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false, error: null };
+  state: State = { hasError: false, error: null, stack: '' };
 
   static getDerivedStateFromError(error: Error) {
     return { hasError: true, error };
@@ -12,10 +12,11 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: any) {
     console.error('❌ ErrorBoundary:', error.message, info.componentStack);
+    this.setState({ stack: (info.componentStack || '').trim().split('\n').slice(0, 6).join('\n') });
   }
 
   handleReload = () => {
-    this.setState({ hasError: false, error: null });
+    this.setState({ hasError: false, error: null, stack: '' });
     window.location.reload();
   };
 
@@ -31,8 +32,10 @@ export default class ErrorBoundary extends Component<Props, State> {
             </p>
             <details className="text-left mb-6">
               <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-600">Détails techniques</summary>
-              <pre className="mt-2 text-xs text-red-500 bg-red-50 rounded-xl p-3 overflow-auto max-h-32">
+              <pre className="mt-2 text-xs text-red-500 bg-red-50 rounded-xl p-3 overflow-auto max-h-64 whitespace-pre-wrap break-words select-all">
                 {this.state.error?.message || 'Erreur inconnue'}
+                {this.state.stack ? '\n\nComposant :\n' + this.state.stack : ''}
+                {'\n\nPage : ' + window.location.pathname}
               </pre>
             </details>
             <button

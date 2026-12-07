@@ -119,7 +119,7 @@ export default function UsersPage() {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 overflow-y-auto" onClick={() => { setShowForm(false); resetForm(); }}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4 overflow-y-auto" onClick={() => { setShowForm(false); resetForm(); }}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-md animate-slideUp my-8" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">{editing ? '✏️ Modifier' : '+ Nouvel utilisateur'}</h3>
 

@@ -443,7 +443,7 @@ export default function ReceptionPage() {
 
       {/* Modal Assignation serveur */}
       {showAssign && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowAssign(false)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowAssign(false)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-md animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">👤 Assigner un serveur</h3>
             <div className="space-y-2 max-h-64 overflow-y-auto">
@@ -474,7 +474,7 @@ export default function ReceptionPage() {
 
       {/* Modal 4 Tickets */}
       {showTickets && ticketCmd && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowTickets(false)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowTickets(false)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto animate-slideUp" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-1">
               <h3 className="text-lg font-extrabold text-gray-800">

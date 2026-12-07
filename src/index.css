@@ -1,18 +1,49 @@
 @import "tailwindcss";
 
+/* ═══════════ Palette vert sauge (toute l'application) ═══════════
+   Fond #F1F5F0 · Carte #FFFFFF · Bouton #527C68 · Texte #293B31 · Champs #F7FAF7
+   Les échelles orange-* et gray-* de Tailwind sont redéfinies : toutes les pages
+   qui utilisent bg-orange-500, text-gray-400… passent automatiquement au vert sauge.
+   Les gris sont plus foncés que ceux de Tailwind pour que les textes restent bien lisibles. */
+@theme {
+  --color-orange-50:  #EEF4F0;
+  --color-orange-100: #DFEAE3;
+  --color-orange-200: #C5D8CC;
+  --color-orange-300: #A3C2AF;
+  --color-orange-400: #7FA691;
+  --color-orange-500: #527C68;
+  --color-orange-600: #476C5A;
+  --color-orange-700: #3B5A4B;
+  --color-orange-800: #30493D;
+  --color-orange-900: #293B31;
+  --color-orange-950: #1C2A22;
+
+  --color-gray-50:  #F1F5F0;
+  --color-gray-100: #E4ECE6;
+  --color-gray-200: #DCE5DF;
+  --color-gray-300: #C2CFC6;
+  --color-gray-400: #7F9387;
+  --color-gray-500: #5E7266;
+  --color-gray-600: #48594F;
+  --color-gray-700: #3A4B41;
+  --color-gray-800: #293B31;
+  --color-gray-900: #1E2C24;
+  --color-gray-950: #141E18;
+}
+
 :root {
-  --primary: #E86B2A;
-  --primary-dark: #C4561E;
-  --primary-light: #FDE8D6;
+  --primary: #527C68;
+  --primary-dark: #476C5A;
+  --primary-light: #DFEAE3;
   --success: #22C55E;
   --danger: #EF4444;
   --warning: #F59E0B;
   --surface: #FFFFFF;
-  --background: #F0EAE2;
-  --text: #1E293B;
-  --text-light: #94A3B8;
-  --border: #E2E8F0;
-  --input-bg: #F8FAFC;
+  --background: #EEF3EF;
+  --text: #293B31;
+  --text-light: #5E7266;
+  --border: #DCE5DF;
+  --input-bg: #F7FAF7;
 }
 
 * { box-sizing: border-box; }
@@ -29,10 +60,57 @@ body {
 
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: #B7C6BC; border-radius: 3px; }
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 .animate-fadeIn { animation: fadeIn 0.5s ease-out; }
 .animate-slideUp { animation: slideUp 0.6s ease-out; }
+
+/* ═══════════ Style doux commun : modales et formulaires ═══════════
+   Règles hors @layer : elles l'emportent sur les utilitaires Tailwind,
+   ce qui harmonise tous les écrans sans modifier chaque page. */
+
+/* ── Modales ── */
+.modal-overlay {
+  background: rgba(41, 59, 49, 0.22);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: overlayIn 0.2s ease-out;
+}
+.modal-overlay > * {
+  border-radius: 1.5rem;
+  box-shadow: 0 20px 50px -20px rgba(41, 59, 49, 0.25), 0 0 0 1px rgba(41, 59, 49, 0.05);
+  animation: modalIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.modal-overlay h2, .modal-overlay h3 { color: #293B31; }
+.modal-overlay .bg-orange-500 {
+  background-color: #527C68;
+  box-shadow: 0 6px 14px -8px rgba(82, 124, 104, 0.35);
+}
+.modal-overlay .bg-gray-100 { background-color: #E4ECE6; }
+@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── Champs de formulaire ── */
+:where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]), select, textarea) {
+  background-color: #F7FAF7;
+  border: 1px solid #D3DED6;
+  border-radius: 0.75rem;
+  color: #293B31;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+:where(input, select, textarea):hover:not(:focus):not(:disabled) { border-color: #A3C2AF; }
+:where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), select, textarea):focus {
+  outline: none;
+  background-color: #FFFFFF;
+  border-color: #527C68;
+  box-shadow: 0 0 0 4px rgba(82, 124, 104, 0.12);
+}
+:where(input, textarea)::placeholder { color: #7F9387; }
+:where(input, select, textarea):disabled { background-color: #E4ECE6; color: #7F9387; cursor: not-allowed; }
+input[type=checkbox], input[type=radio] { accent-color: #527C68; }

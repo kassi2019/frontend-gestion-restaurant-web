@@ -105,7 +105,7 @@ export default function LivraisonsPage() {
       </div>
 
       {showAssign && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowAssign(false)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowAssign(false)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">🚚 Assigner une livraison</h3>
             <select value={assignForm.livreurId} onChange={e => setAssignForm({...assignForm, livreurId: parseInt(e.target.value)})} className="w-full h-11 bg-gray-50 border rounded-xl px-4 mb-3">

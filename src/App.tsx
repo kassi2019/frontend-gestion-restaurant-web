@@ -20,6 +20,10 @@ import AssignTablesPage from './pages/AssignTablesPage';
 import ReceptionPage from './pages/ReceptionPage';
 import ReservationsPage from './pages/ReservationsPage';
 import LivraisonsPage from './pages/LivraisonsPage';
+import StockPage from './pages/StockPage';
+import EvaluationsPage from './pages/EvaluationsPage';
+import CreerRestaurantPage from './pages/CreerRestaurantPage';
+import HistoriqueAbonnementPage from './pages/HistoriqueAbonnementPage';
 import ErrorBoundary from './components/ErrorBoundary';
 import { ToastProvider } from './services/toast';
 import { DialogProvider } from './services/dialog';
@@ -53,8 +57,12 @@ export default function App() {
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/parametres" element={<ParametresPage />} />
+            <Route path="/stock" element={<StockPage />} />
+            <Route path="/evaluations" element={<EvaluationsPage />} />
             <Route path="/abonnement" element={<AbonnementPage />} />
             <Route path="/super/codes" element={<SuperCodesPage />} />
+            <Route path="/super/creer-restaurant" element={<CreerRestaurantPage />} />
+            <Route path="/super/historique/:id" element={<HistoriqueAbonnementPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

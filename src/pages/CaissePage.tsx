@@ -366,7 +366,7 @@ ${(cmd.details || []).map((d: any) => `<div style="display:flex;justify-content:
       </div>
 
       {selected && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setSelected(null)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setSelected(null)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-2">Paiement #{selected.id}</h3>
             <p className="text-3xl font-extrabold text-orange-500 mb-4">{format(selected.montantTotal)} {user?.devise || '€'}</p>
@@ -390,7 +390,7 @@ ${(cmd.details || []).map((d: any) => `<div style="display:flex;justify-content:
 
       {/* Modal Remise */}
       {showRemise && selected && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowRemise(false)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowRemise(false)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-2">🏷️ Appliquer une remise</h3>
             <p className="text-sm text-gray-400 mb-4">Commande #{selected.id} · {format(selected.montantTotal)} {user?.devise || '€'}</p>
@@ -497,7 +497,7 @@ ${(cmd.details || []).map((d: any) => `<div style="display:flex;justify-content:
 
       {/* Config Imprimante Modal */}
       {showPrinterConfig && printerConfig && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowPrinterConfig(false)}>
+        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowPrinterConfig(false)}>
           <div className="bg-white rounded-2xl p-6 w-full max-w-md animate-slideUp" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">🖨️ Configuration imprimante</h3>
 

@@ -19,11 +19,26 @@ interface AuthState {
   abonnementExpire: boolean;
 }
 
+// Le localStorage est partagé par toutes les applis servies sur la même origine
+// (ex. localhost:5173). On ne garde la session que si elle a bien le format de RestoPro,
+// sinon une donnée d'une autre appli (ex. role = objet) fait planter l'affichage.
+const loadStoredSession = (): { user: User | null; token: string | null; abonnementExpire: boolean } => {
+  try {
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    const token = localStorage.getItem('token');
+    const valid = token && user && typeof user === 'object'
+      && typeof user.id === 'number' && typeof user.nom === 'string' && typeof user.role === 'string';
+    if (valid) {
+      return { user, token, abonnementExpire: JSON.parse(localStorage.getItem('abonnementExpire') || 'false') === true };
+    }
+  } catch { /* JSON invalide : on repart d'une session vide */ }
+  localStorage.removeItem('token'); localStorage.removeItem('user'); localStorage.removeItem('abonnementExpire');
+  return { user: null, token: null, abonnementExpire: false };
+};
+
 const initialState: AuthState = {
-  user: JSON.parse(localStorage.getItem('user') || 'null'),
-  token: localStorage.getItem('token'),
+  ...loadStoredSession(),
   loading: false, error: null,
-  abonnementExpire: JSON.parse(localStorage.getItem('abonnementExpire') || 'false'),
 };
 
 export const login = createAsyncThunk(
