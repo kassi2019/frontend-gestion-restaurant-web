@@ -1,11 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
-import { paiementApi, printerApi } from '../services/api';
+import { paiementApi } from '../services/api';
+import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store';
 import { useToast } from '../services/toast';
 import { useDialog } from '../services/dialog';
 import { API_URL } from '../config';
 import { onNewCommande, onCommandeStatusChange } from '../services/socket';
+import { imprimerTicketFacture, imprimerTicketsCommande, messageImpression } from '../services/ticket';
 
 export default function CaissePage() {
   const user = useSelector((s: RootState) => s.auth.user);
@@ -25,8 +27,7 @@ export default function CaissePage() {
   const [showRemise, setShowRemise] = useState(false);
   const [remiseForm, setRemiseForm] = useState({ type: 'POURCENTAGE', valeur: '', motif: '' });
 
-  const [showPrinterConfig, setShowPrinterConfig] = useState(false);
-  const [printerConfig, setPrinterConfig] = useState<any>(null);
+  const navigate = useNavigate();
 
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'MANAGER' || user?.role === 'SUPER_ADMIN';
 
@@ -63,10 +64,18 @@ export default function CaissePage() {
     if (fail === 0) toast.success(`${ok} commande(s) payée(s)`);
     else toast.error(`${ok} payée(s), ${fail} échec(s)`);
     load();
-    // Imprimer les reçus sur l'imprimante physique
-    factures.forEach(f => {
-      printerApi.printFacture(f.id).catch(() => {});
-    });
+    // Reçus imprimés par l'agent d'impression du poste (si l'impression automatique est activée)
+    for (const f of factures) await imprimerRecuAuto(f.id);
+  };
+
+  /** Reçu imprimé automatiquement après un paiement (sans fenêtre : la caisse n'est pas bloquée). */
+  const imprimerRecuAuto = async (factureId: number) => {
+    try {
+      const m = messageImpression(await imprimerTicketFacture(factureId, { automatique: true }), 'Reçu');
+      if (m) toast[m.type](m.texte);
+    } catch (e: any) {
+      toast.error(e?.message || 'Erreur impression du reçu');
+    }
   };
 
   const handlePayerToutClick = (cmds: any[]) => {
@@ -98,10 +107,8 @@ export default function CaissePage() {
     try {
       const { data } = await paiementApi.payer(selected.id, mode);
       toast.success('Paiement effectué');
-      if (data.facture?.id) {
-        printerApi.printFacture(data.facture.id).catch(() => {});
-      }
       setSelected(null); load();
+      if (data.facture?.id) imprimerRecuAuto(data.facture.id);
     } catch (err: any) { toast.error(err.response?.data?.message || 'Erreur paiement'); }
   };
 
@@ -132,46 +139,13 @@ export default function CaissePage() {
     window.open(`${API_URL}/api/paiements/factures/${factureId}/imprimer?token=${token || ''}`, '_blank');
   };
 
-  // Impression sur imprimante physique ESC/POS
+  // Reçu de caisse : imprimante thermique du poste (agent d'impression), sinon impression du navigateur
   const handleImprimerPhysique = async (factureId: number) => {
     try {
-      const { data } = await printerApi.printFacture(factureId);
-      if (data.ok) toast.success('Reçu imprimé physiquement 🖨️');
-      else toast.error(data.message || 'Erreur impression');
+      const m = messageImpression(await imprimerTicketFacture(factureId), 'Reçu');
+      if (m) toast[m.type](m.texte);
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Erreur impression physique');
-    }
-  };
-
-  // Charger et afficher la config imprimante
-  const openPrinterConfig = async () => {
-    try {
-      const { data } = await printerApi.getConfig();
-      setPrinterConfig(data);
-      setShowPrinterConfig(true);
-    } catch (err: any) {
-      toast.error('Impossible de charger la config imprimante');
-    }
-  };
-
-  const savePrinterConfig = async () => {
-    if (!printerConfig) return;
-    try {
-      const { data } = await printerApi.updateConfig(printerConfig);
-      toast.success(data.message || 'Configuration sauvegardée');
-      setShowPrinterConfig(false);
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Erreur sauvegarde');
-    }
-  };
-
-  const handleTestPrint = async () => {
-    try {
-      const { data } = await printerApi.testPrint();
-      if (data.testImpression?.ok) toast.success('Impression test réussie ! ✅');
-      else toast.error(data.testConnexion?.message || data.testImpression?.message || 'Échec test');
-    } catch (err: any) {
-      toast.error('Erreur test impression');
+      toast.error(err?.response?.data?.message || err?.message || 'Erreur impression');
     }
   };
 
@@ -196,35 +170,14 @@ export default function CaissePage() {
     }
   };
 
-  const imprimerTicketCommande = (cmd: any) => {
-    const total = format(cmd.montantTotal);
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Commande CMD-${String(cmd.id).padStart(4, '0')}</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Courier New',monospace;padding:20px;max-width:300px;margin:0 auto;color:#222}
-h1{font-size:16px;text-align:center;font-weight:bold}
-h2{font-size:12px;text-align:center;color:#888;margin:8px 0}
-.line{border-top:1px dashed #aaa;margin:12px 0}
-.article-name{flex:1;word-break:break-word;padding-right:4px}
-.article-price{white-space:nowrap;font-weight:bold}
-.total-row{display:flex;justify-content:space-between;font-size:16px;font-weight:bold}
-@media print{
-  body{padding:3mm;width:80mm;max-width:80mm;margin:0;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .article-price{font-weight:bold!important}
-  .total-row{font-weight:bold!important}
-  h1{font-weight:bold!important}
-}
-</style></head><body>
-<h1>${user?.restaurantNom || 'RestoPro'}</h1>
-<h2>Table ${cmd.table?.numero || '?'} · CMD-${String(cmd.id).padStart(4, '0')}</h2>
-<div class="line"></div>
-${(cmd.details || []).map((d: any) => `<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:13px"><span class="article-name">${d.quantite}x ${d.menu?.nom || 'Plat'}</span><span class="article-price">${(Number(d.prix||0)*d.quantite).toFixed(2)} ${user?.devise || '€'}</span></div>`).join('')}
-<div class="line"></div>
-<div class="total-row"><span>TOTAL</span><span>${total} ${user?.devise || '€'}</span></div>
-<div style="text-align:center;margin-top:16px;font-size:10px;color:#aaa">RestoPro © ${new Date().getFullYear()}</div>
-<script>window.onload=function(){window.print();setTimeout(function(){window.close();},500);}</script></body></html>`;
-    const w = window.open('', '_blank', 'width=400,height=600');
-    if (w) { w.document.write(html); w.document.close(); }
+  /** Commande pas encore payée : ticket « serveur » (addition) sur l'imprimante du poste. */
+  const imprimerTicketCommande = async (cmd: any) => {
+    try {
+      const m = messageImpression(await imprimerTicketsCommande(cmd.id, { destinations: ['SERVEUR'] }), 'Addition');
+      if (m) toast[m.type](m.texte);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'Erreur impression');
+    }
   };
 
   const format = (n: any) => parseFloat(n || 0).toFixed(2);
@@ -244,12 +197,10 @@ ${(cmd.details || []).map((d: any) => `<div style="display:flex;justify-content:
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-extrabold text-gray-800">💰 Caisse</h1>
         <div className="flex items-center gap-2">
-          {isAdmin && (
-            <button onClick={openPrinterConfig}
-              className="h-10 px-4 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-semibold cursor-pointer flex items-center gap-1" title="Configurer l'imprimante">
-              🖨️ Imprimante
-            </button>
-          )}
+          <button onClick={() => navigate('/parametres?onglet=peripheriques')}
+            className="h-10 px-4 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-semibold cursor-pointer flex items-center gap-1" title="Imprimante de ce poste et contenu du ticket">
+            🖨️ Imprimante
+          </button>
           <input type="date" value={dateFilter} onChange={e => setDateFilter(e.target.value)}
             className="h-10 bg-white border rounded-xl px-3 text-sm" />
         </div>
@@ -448,7 +399,7 @@ ${(cmd.details || []).map((d: any) => `<div style="display:flex;justify-content:
                       <button onClick={() => handleImprimerRecu(f.id)}
                         className="px-2 py-1 text-xs bg-orange-50 text-orange-600 rounded-lg font-semibold cursor-pointer hover:bg-orange-100" title="Aperçu HTML / Navigateur">🖥️</button>
                       <button onClick={() => handleImprimerPhysique(f.id)}
-                        className="px-2 py-1 text-xs bg-green-50 text-green-600 rounded-lg font-semibold cursor-pointer hover:bg-green-100" title="Imprimante physique">🖨️</button>
+                        className="px-2 py-1 text-xs bg-green-50 text-green-600 rounded-lg font-semibold cursor-pointer hover:bg-green-100" title="Imprimer le reçu (imprimante du poste)">🖨️</button>
                     </div>
                   </td>
                 </tr>
@@ -495,89 +446,6 @@ ${(cmd.details || []).map((d: any) => `<div style="display:flex;justify-content:
         </div>
       )}
 
-      {/* Config Imprimante Modal */}
-      {showPrinterConfig && printerConfig && (
-        <div className="modal-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={() => setShowPrinterConfig(false)}>
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md animate-slideUp" onClick={e => e.stopPropagation()}>
-            <h3 className="text-lg font-bold mb-4">🖨️ Configuration imprimante</h3>
-
-            <label className="block text-sm font-semibold text-gray-600 mb-1">Type d'imprimante</label>
-            <select value={printerConfig.type} onChange={e => setPrinterConfig({...printerConfig, type: e.target.value})}
-              className="w-full h-11 bg-gray-50 border rounded-xl px-4 mb-3">
-              <option value="WINDOWS">🪟 Windows / USB (imprimante partagée)</option>
-              <option value="NETWORK">🌐 Réseau (Ethernet / WiFi)</option>
-              <option value="NONE">❌ Aucune (désactivée)</option>
-            </select>
-
-            {printerConfig.type === 'NETWORK' && (
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-600 mb-1">Adresse IP</label>
-                  <input type="text" value={printerConfig.ip} onChange={e => setPrinterConfig({...printerConfig, ip: e.target.value})}
-                    placeholder="192.168.1.100" className="w-full h-11 bg-gray-50 border rounded-xl px-4" />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-gray-600 mb-1">Port</label>
-                  <input type="number" value={printerConfig.port} onChange={e => setPrinterConfig({...printerConfig, port: parseInt(e.target.value) || 9100})}
-                    placeholder="9100" className="w-full h-11 bg-gray-50 border rounded-xl px-4" />
-                </div>
-              </div>
-            )}
-
-            {printerConfig.type === 'WINDOWS' && (
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-600 mb-1">Nom exact de l'imprimante Windows</label>
-                  <input type="text" value={printerConfig.name} onChange={e => setPrinterConfig({...printerConfig, name: e.target.value})}
-                    placeholder="Ex: EPSON TM-T88V Receipt" className="w-full h-11 bg-gray-50 border rounded-xl px-4" />
-                  <p className="text-xs text-gray-400 mt-1">Panneau de config → Périphériques et imprimantes</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-gray-600 mb-1">Nom du partage (obligatoire pour USB)</label>
-                  <input type="text" value={printerConfig.shareName || ''} onChange={e => setPrinterConfig({...printerConfig, shareName: e.target.value})}
-                    placeholder="RECU" className="w-full h-11 bg-gray-50 border rounded-xl px-4" />
-                  <p className="text-xs text-gray-400 mt-1">Clic droit sur l'imprimante → Propriétés → Partage → Nom du partage</p>
-                </div>
-              </div>
-            )}
-
-            {printerConfig.type !== 'NONE' && (
-              <>
-                <div className="mt-3">
-                  <label className="block text-sm font-semibold text-gray-600 mb-1">Largeur papier (caractères)</label>
-                  <select value={printerConfig.charWidth} onChange={e => setPrinterConfig({...printerConfig, charWidth: parseInt(e.target.value)})}
-                    className="w-full h-11 bg-gray-50 border rounded-xl px-4">
-                    <option value={32}>32 — Papier 58mm</option>
-                    <option value={42}>42 — Papier 80mm (standard)</option>
-                    <option value={48}>48 — Papier 80mm (large)</option>
-                  </select>
-                </div>
-
-                <div className="mt-3 flex items-center gap-3">
-                  <label className="text-sm font-semibold text-gray-600">Impression automatique après paiement</label>
-                  <button onClick={() => setPrinterConfig({...printerConfig, autoPrint: !printerConfig.autoPrint})}
-                    className={`w-12 h-6 rounded-full transition-colors cursor-pointer ${printerConfig.autoPrint ? 'bg-green-500' : 'bg-gray-300'}`}>
-                    <div className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${printerConfig.autoPrint ? 'translate-x-6' : 'translate-x-0.5'}`} />
-                  </button>
-                </div>
-              </>
-            )}
-
-            <div className="flex gap-2 mt-6">
-              <button onClick={handleTestPrint}
-                className="flex-1 py-2.5 bg-blue-500 text-white rounded-xl font-semibold text-sm cursor-pointer hover:bg-blue-600">
-                🧪 Test impression
-              </button>
-              <button onClick={savePrinterConfig}
-                className="flex-1 py-2.5 bg-orange-500 text-white rounded-xl font-semibold text-sm cursor-pointer hover:bg-orange-600">
-                💾 Sauvegarder
-              </button>
-            </div>
-            <button onClick={() => setShowPrinterConfig(false)}
-              className="w-full mt-3 py-2 text-gray-400 cursor-pointer text-sm">Fermer</button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

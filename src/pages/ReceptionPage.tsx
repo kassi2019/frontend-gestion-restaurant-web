@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
-import { commandesApi, tablesApi, usersApi, printerApi } from '../services/api';
+import { commandesApi, tablesApi, usersApi } from '../services/api';
+import { imprimerTicketsCommande, messageImpression, type Destination } from '../services/ticket';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store';
 import { useToast } from '../services/toast';
@@ -105,6 +106,8 @@ export default function ReceptionPage() {
   const payees = filteredCommandes.filter((c: any) => c.statut === 'PAYEE' || c.statut === 'SERVIE');
   const isSearching = searchTerm.trim() !== '';
 
+  const getTableNumero = (tableId: number) => tables.find((t: any) => t.id === tableId)?.numero || '?';
+
   // Grouper par table
   const grouperParTable = (cmds: any[]) => {
     const groupes: Record<number, any> = {};
@@ -128,7 +131,6 @@ export default function ReceptionPage() {
   const rawData = isSearching ? filteredCommandes : (activeTab === 'arrivees' ? arrivees : activeTab === 'validees' ? validees : payees);
   const currentData = grouperParTable(rawData);
 
-  const getTableNumero = (tableId: number) => tables.find((t: any) => t.id === tableId)?.numero || '?';
   const getServeurNom = (serveurId: number) => serveurs.find((s: any) => s.id === serveurId)?.nom || null;
 
   const toggleExpand = (id: number) => {
@@ -156,11 +158,11 @@ export default function ReceptionPage() {
     try {
       await commandesApi.updateStatut(cmd.id, 'RECEPTION_VALIDE');
       toast.success('Commande validée !');
-      // Impression automatique par destination
+      // Tickets cuisine / bar / serveur imprimés par l'agent du poste (si activé dans les réglages)
       try {
-        const { data } = await printerApi.printCommandeTickets(cmd.id);
-        if (data.ok) toast.success('🧾 ' + (data.message || 'Tickets imprimés'));
-      } catch { toast.error('Erreur impression auto'); }
+        const m = messageImpression(await imprimerTicketsCommande(cmd.id, { automatique: true }), 'Tickets');
+        if (m) toast[m.type](m.texte);
+      } catch (e: any) { toast.error(e?.message || 'Erreur impression auto'); }
       setTicketCmd({ ...cmd, statut: 'RECEPTION_VALIDE' });
       setShowTickets(true);
       loadData();
@@ -199,80 +201,28 @@ export default function ReceptionPage() {
     return `${n.toFixed(2)} ${devise}`;
   };
 
-  // Imprimer un ticket sur l'imprimante physique
+  // Imprimer un ticket (cuisine, bar ou serveur) sur l'imprimante du poste — sinon par le navigateur
   const imprimerTicket = async (cmd: any, type: 'cuisine' | 'bar' | 'serveur') => {
-    const tableNumero = getTableNumero(cmd.tableId);
-    const serveurNom = getServeurNom(cmd.serveurId) || '—';
-    const dateStr = new Date(cmd.dateCommande).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const cmdRef = `CMD-${String(cmd.id).padStart(4, '0')}`;
-
-    let articles: any[] = [];
-    let titre = '';
-    let afficherPrix = false;
-    let afficherTotal = false;
-
-    switch (type) {
-      case 'cuisine': titre = 'TICKET CUISINE'; articles = getDetailsCuisine(cmd); break;
-      case 'bar': titre = 'TICKET BAR'; articles = getDetailsBar(cmd); break;
-      case 'serveur': titre = 'TICKET SERVEUR'; articles = cmd.details || []; afficherPrix = true; afficherTotal = true; break;
-    }
-
-    const width = 42;
-    const pad = (text: string, w: number) => text + ' '.repeat(Math.max(0, w - text.length));
-    const dash = '-'.repeat(width);
-    const total = Number(cmd.montantTotal || 0).toFixed(2);
-
-    const lines: string[] = [];
-    const center = (t: string) => ' '.repeat(Math.max(0, Math.floor((width - t.length) / 2))) + t;
-
-    lines.push(center(titre));
-    lines.push(dash);
-    lines.push(`Table: ${tableNumero}  ${cmdRef}`);
-    lines.push(dateStr);
-    if (type === 'serveur') lines.push(`Serveur: ${serveurNom}`);
-    lines.push(dash);
-
-    if (articles.length === 0) {
-      lines.push(center('Aucun article'));
-    } else {
-      articles.forEach(d => {
-        const qte = `x${d.quantite}`;
-        const prixStr = afficherPrix ? `${(Number(d.prix || 0) * d.quantite).toFixed(2)} ${devise}` : '';
-        const maxNom = Math.max(10, width - qte.length - 1 - prixStr.length - (afficherPrix ? 1 : 0));
-        const nomBrut = d.menu?.nom || 'Plat';
-        const nom = nomBrut.length > maxNom ? nomBrut.substring(0, maxNom) : nomBrut;
-        if (afficherPrix) {
-          lines.push(`${qte} ${nom}${' '.repeat(Math.max(1, width - qte.length - nom.length - prixStr.length))}${prixStr}`);
-        } else {
-          lines.push(`${qte} ${nom}`);
-        }
-      });
-    }
-
-    if (afficherTotal) {
-      lines.push(dash);
-      lines.push(pad('TOTAL', width - total.length - devise.length - 1) + `${total} ${devise}`);
-    }
-    lines.push(dash);
-
+    const destination = type.toUpperCase() as Destination;
     try {
-      await printerApi.printTicket(lines.join('\n'), titre);
-      toast.success('Ticket imprimé');
-    } catch { toast.error('Erreur impression'); }
+      const m = messageImpression(await imprimerTicketsCommande(cmd.id, { destinations: [destination] }), `Ticket ${type}`);
+      if (m) toast[m.type](m.texte);
+    } catch (e: any) { toast.error(e?.response?.data?.message || e?.message || 'Erreur impression'); }
   };
 
-  // Imprimer les tickets groupés par destination (appel backend)
+  // Imprimer tous les tickets (cuisine, bar, serveur) de la commande ou de la table, chacun coupé
   const imprimerTout = async (item: any) => {
     const commandes = item?.commandes || [item];
     if (!commandes.length) return;
     try {
+      let resultat = null;
       for (const cmd of commandes) {
         if (!cmd?.id) continue;
-        const { data } = await printerApi.printCommandeTickets(cmd.id);
-        if (!data.ok) { toast.error(data.message || 'Échec impression'); return; }
+        resultat = await imprimerTicketsCommande(cmd.id);
       }
-      toast.success('🧾 Tickets imprimés et découpés par destination');
-    } catch { toast.error('Erreur impression'); }
+      const m = resultat && messageImpression(resultat, 'Tickets');
+      if (m) toast[m.type](m.texte);
+    } catch (e: any) { toast.error(e?.response?.data?.message || e?.message || 'Erreur impression'); }
   };
 
   return (

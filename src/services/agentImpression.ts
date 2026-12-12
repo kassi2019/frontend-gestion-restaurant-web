@@ -1,0 +1,96 @@
+/**
+ * =============================================================================
+ * DIALOGUE AVEC L'AGENT D'IMPRESSION (programme installé sur le PC de caisse)
+ * =============================================================================
+ * Même fonctionnement que l'application de la pharmacie.
+ * L'application est en ligne : elle ne voit pas l'imprimante branchée sur le PC.
+ * La page parle donc à l'agent, sur le PC lui-même (http://127.0.0.1:17346),
+ * qui transmet le ticket à l'imprimante (USB, réseau, Bluetooth, port série).
+ * Source et installateur : dossier agent-impression à la racine du projet.
+ *
+ * Chrome / Edge peuvent demander UNE fois « Autoriser ce site à accéder aux
+ * appareils de votre réseau local / aux applications de cet appareil » :
+ * répondre « Autoriser ».
+ * =============================================================================
+ */
+import { enBase64, type PageCode } from './escpos';
+
+export const ADRESSE_AGENT = 'http://127.0.0.1:17346';
+export const LIEN_INSTALLATEUR = '/agent-impression/Installer-Agent-Impression-Restaurant.exe';
+
+export const AGENT_ABSENT =
+  "Agent d'impression non détecté sur ce poste : installez-le (Paramètres > Caisse et périphériques) ou vérifiez qu'il est démarré (icône près de l'horloge).";
+
+/** Configuration de l'imprimante d'un poste (gardée par l'agent, sur le PC). */
+export interface ConfigurationPoste {
+  mode: 'windows' | 'reseau' | 'serie';
+  imprimante: string;
+  adresseIp: string;
+  portReseau: number;
+  portCom: string;
+  vitesse: number;
+  largeur: 58 | 80;
+  pageCode: PageCode;
+  couper: boolean;
+  lignesAvantCoupe: number;
+}
+
+export interface EtatAgent {
+  agent: string;
+  version: string;
+  poste: string;
+  configuration: ConfigurationPoste;
+}
+
+export interface Peripheriques {
+  windows: string[];
+  parDefaut?: string;
+  ports: { port: string; nom: string; bluetooth: 'oui' | 'non' }[];
+}
+
+async function appel<T>(chemin: string, { methode = 'GET', corps, delai = 5000 }: { methode?: string; corps?: unknown; delai?: number } = {}): Promise<T> {
+  const controle = new AbortController();
+  const minuterie = setTimeout(() => controle.abort(), delai);
+  let reponse: Response;
+  try {
+    reponse = await fetch(ADRESSE_AGENT + chemin, {
+      method: methode,
+      headers: corps ? { 'Content-Type': 'application/json' } : undefined,
+      body: corps ? JSON.stringify(corps) : undefined,
+      signal: controle.signal,
+      cache: 'no-store',
+      // Chrome : accès au programme local (Private Network Access)
+      targetAddressSpace: 'loopback',
+    } as RequestInit);
+  } catch {
+    throw new Error(AGENT_ABSENT);
+  } finally {
+    clearTimeout(minuterie);
+  }
+  const donnees = await reponse.json().catch(() => ({}));
+  if (!reponse.ok) throw new Error(donnees.message || `Agent d'impression : erreur ${reponse.status}.`);
+  return donnees as T;
+}
+
+/** État de l'agent ({ version, poste, configuration }) ou null s'il ne répond pas. */
+export async function etatAgent(): Promise<EtatAgent | null> {
+  try {
+    return await appel<EtatAgent>('/etat', { delai: 2500 });
+  } catch {
+    return null;
+  }
+}
+
+/** Imprimantes Windows et ports COM du poste. */
+export const listerPeripheriques = () => appel<Peripheriques>('/imprimantes', { delai: 15000 });
+
+/** Enregistre la configuration de l'imprimante de CE poste (gardée par l'agent). */
+export const configurerAgent = (configuration: Partial<ConfigurationPoste>) =>
+  appel<ConfigurationPoste>('/configuration', { methode: 'POST', corps: configuration });
+
+/**
+ * Envoie des octets ESC/POS à l'imprimante.
+ * « configuration » : essai d'un réglage pas encore enregistré (ticket de test).
+ */
+export const imprimerOctets = (octets: Uint8Array, configuration?: Partial<ConfigurationPoste>) =>
+  appel<{ ok: boolean }>('/imprimer', { methode: 'POST', corps: { donnees: enBase64(octets), configuration }, delai: 45000 });

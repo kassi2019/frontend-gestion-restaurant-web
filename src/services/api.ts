@@ -141,6 +141,10 @@ export const serveurTablesApi = {
 };
 
 export const printerApi = {
+  // Données des tickets : mis en forme par la page puis envoyés à l'agent d'impression du poste
+  ticketFacture: (id: number) => api.get(`/printer/facture/${id}/ticket`),
+  ticketCommande: (id: number) => api.get(`/printer/commande/${id}/ticket`),
+  // Ancienne impression par le serveur (encore utilisée par l'application mobile)
   getConfig: () => api.get('/printer/config'),
   updateConfig: (data: any) => api.post('/printer/config', data),
   testPrint: () => api.post('/printer/test'),

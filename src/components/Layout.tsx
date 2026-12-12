@@ -22,7 +22,7 @@ const allMenuItems = [
   { path: '/users', label: 'Users', icon: '👥', roles: ['SUPER_ADMIN', 'ADMIN', 'MANAGER'] },
   { path: '/notifications', label: 'Notifs', icon: '🔔', roles: ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'RECEPTIONNISTE', 'SERVEUR', 'CUISINE', 'BAR', 'CAISSIER'] },
   { path: '/stats', label: 'Stats', icon: '📊', roles: ['SUPER_ADMIN', 'ADMIN', 'MANAGER'] },
-  { path: '/parametres', label: 'Paramètres', icon: '⚙️', roles: ['SUPER_ADMIN', 'ADMIN'] },
+  { path: '/parametres', label: 'Paramètres', icon: '⚙️', roles: ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'CAISSIER', 'RECEPTIONNISTE'] },
   { path: '/stock', label: 'Stock', icon: '📦', roles: ['ADMIN', 'MANAGER'] },
   { path: '/evaluations', label: 'Avis', icon: '⭐', roles: ['ADMIN', 'MANAGER'] },
   { path: '/abonnement', label: 'Abonnement', icon: '⭐', roles: ['SUPER_ADMIN', 'ADMIN'] },
