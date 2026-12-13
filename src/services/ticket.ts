@@ -75,8 +75,19 @@ export function oublierReglagesTicket() {
   cache = null;
 }
 
-/** Caractères par ligne : 42 en 80 mm, 32 en 58 mm. */
-export const colonnesPapier = (largeur?: number) => (Number(largeur) === 58 ? 32 : 42);
+/** Caractères par ligne : 42 ou 48 en 80 mm (selon l'imprimante), 32 en 58 mm. */
+export const colonnesPapier = (largeur?: number, colonnes?: number) =>
+  Number(largeur) === 58 ? 32 : Number(colonnes) === 48 ? 48 : 42;
+
+/** Choix proposés dans « Largeur du papier » : le papier (mm) et le nombre de caractères par ligne. */
+export const FORMATS_PAPIER = [
+  { id: '80-42', largeur: 80 as const, colonnes: 42 as const, libelle: '80 mm (42 car.)' },
+  { id: '80-48', largeur: 80 as const, colonnes: 48 as const, libelle: '80 mm (48 car.)' },
+  { id: '58-32', largeur: 58 as const, colonnes: 42 as const, libelle: '58 mm (32 car.)' },
+];
+/** Identifiant du format choisi (ex. « 80-48 ») à partir de la largeur et des colonnes enregistrées. */
+export const formatPapier = (largeur?: number, colonnes?: number) =>
+  Number(largeur) === 58 ? '58-32' : Number(colonnes) === 48 ? '80-48' : '80-42';
 
 // ---------------------------------------------------------------------------
 // Mise en page en texte
@@ -467,7 +478,7 @@ async function imprimer(
   if (agent) {
     const c = agent.configuration;
     if (!imprimanteEnregistree(c)) throw new Error(IMPRIMANTE_NON_ENREGISTREE);
-    const tickets = fabriquer(colonnesPapier(c.largeur)).map((t) => versEscPos(t, c));
+    const tickets = fabriquer(colonnesPapier(c.largeur, c.colonnes)).map((t) => versEscPos(t, c));
     const unJeu = concatener(tickets);
     await imprimerOctets(concatener(Array.from({ length: exemplaires }, () => unJeu)));
     return 'agent';

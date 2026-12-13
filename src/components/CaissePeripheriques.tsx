@@ -29,6 +29,8 @@ import {
 } from '../services/agentImpression';
 import {
   colonnesPapier,
+  FORMATS_PAPIER,
+  formatPapier,
   FACTURE_EXEMPLE,
   imprimanteEnregistree,
   lignesTicketCommande,
@@ -47,7 +49,7 @@ const BRANCHEMENTS = [
   { id: 'serie', titre: 'Bluetooth / port série', aide: 'Bluetooth appairé dans Windows, câble série RS-232 ou USB-série (port COM)' },
 ] as const;
 const VITESSES = [9600, 19200, 38400, 57600, 115200];
-const CHAMPS_POSTE: (keyof ConfigurationPoste)[] = ['mode', 'imprimante', 'adresseIp', 'portReseau', 'portCom', 'vitesse', 'largeur', 'pageCode', 'couper', 'lignesAvantCoupe'];
+const CHAMPS_POSTE: (keyof ConfigurationPoste)[] = ['mode', 'imprimante', 'adresseIp', 'portReseau', 'portCom', 'vitesse', 'largeur', 'colonnes', 'pageCode', 'couper', 'lignesAvantCoupe'];
 
 const COMMANDE_EXEMPLE: DonneesCommande = {
   numero: 'CMD-0001',
@@ -123,7 +125,7 @@ export default function CaissePeripheriques({ estAdmin }: { estAdmin: boolean })
     if (!agent) return;
     setTest(true);
     try {
-      const octets = versEscPos(lignesTicketTest(reglagesApercu, colonnesPapier(cfg.largeur), agent.poste), cfg);
+      const octets = versEscPos(lignesTicketTest(reglagesApercu, colonnesPapier(cfg.largeur, cfg.colonnes), agent.poste), cfg);
       await imprimerOctets(octets, reglagePoste());
       toast.success(posteModifie ? 'Ticket de test envoyé. Si tout est correct, enregistrez les réglages.' : 'Ticket de test envoyé.');
     } catch (e) {
@@ -178,7 +180,7 @@ export default function CaissePeripheriques({ estAdmin }: { estAdmin: boolean })
   /** Réglages du ticket avec les valeurs en cours de saisie (aperçu, ticket de test). */
   const reglagesApercu = { ...reglagesDepuisRestaurant(restaurant), message: ticket.message };
 
-  const colonnes = colonnesPapier(agent ? cfg.largeur : 80);
+  const colonnes = agent ? colonnesPapier(cfg.largeur, cfg.colonnes) : colonnesPapier(80);
   const apercu = !restaurant
     ? ''
     : apercuType === 'recu'
@@ -370,9 +372,8 @@ export default function CaissePeripheriques({ estAdmin }: { estAdmin: boolean })
             <div className="grid sm:grid-cols-4 gap-3 mb-2">
               <div>
                 <label className={etiquette}>Largeur du papier</label>
-                <select className={`${champ} cursor-pointer`} value={cfg.largeur ?? 80} onChange={(e) => modifier({ largeur: Number(e.target.value) as 58 | 80 })}>
-                  <option value={80}>80 mm (42 car.)</option>
-                  <option value={58}>58 mm (32 car.)</option>
+                <select className={`${champ} cursor-pointer`} value={formatPapier(cfg.largeur, cfg.colonnes)} onChange={(e) => { const f = FORMATS_PAPIER.find((x) => x.id === e.target.value)!; modifier({ largeur: f.largeur, colonnes: f.colonnes }); }}>
+                  {FORMATS_PAPIER.map((f) => <option key={f.id} value={f.id}>{f.libelle}</option>)}
                 </select>
               </div>
               <div>

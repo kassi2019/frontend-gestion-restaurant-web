@@ -30,6 +30,8 @@ export interface ConfigurationPoste {
   portCom: string;
   vitesse: number;
   largeur: 58 | 80;
+  /** Caractères par ligne en 80 mm : 42 (par défaut) ou 48. */
+  colonnes?: 42 | 48;
   pageCode: PageCode;
   couper: boolean;
   lignesAvantCoupe: number;
