@@ -4,7 +4,8 @@
  * =============================================================================
  * Même fonctionnement que l'application de la pharmacie.
  * L'application est en ligne : elle ne voit pas l'imprimante branchée sur le PC.
- * La page parle donc à l'agent, sur le PC lui-même (http://127.0.0.1:17346),
+ * La page parle donc à l'agent, sur le PC lui-même (http://127.0.0.1:17347 ;
+ * 17346 pour les agents 1.0.0, port partagé avec l'agent du pressing / de la pharmacie),
  * qui transmet le ticket à l'imprimante (USB, réseau, Bluetooth, port série).
  * Source et installateur : dossier agent-impression à la racine du projet.
  *
@@ -15,7 +16,12 @@
  */
 import { enBase64, type PageCode } from './escpos';
 
-export const ADRESSE_AGENT = 'http://127.0.0.1:17346';
+/** Identité renvoyée par l'agent du restaurant (les agents pressing / pharmacie en ont une autre). */
+const NOM_AGENT = 'agent-impression-restaurant';
+/** 17347 : agent 1.1.0 et suivants. 17346 : anciens agents (port aussi utilisé par l'agent du pressing). */
+const ADRESSES_AGENT = ['http://127.0.0.1:17347', 'http://127.0.0.1:17346'];
+/** Adresse où l'agent du restaurant a été trouvé (la première par défaut). */
+let ADRESSE_AGENT = ADRESSES_AGENT[0];
 export const LIEN_INSTALLATEUR = '/agent-impression/Installer-Agent-Impression-Restaurant.exe';
 
 export const AGENT_ABSENT =
@@ -50,12 +56,12 @@ export interface Peripheriques {
   ports: { port: string; nom: string; bluetooth: 'oui' | 'non' }[];
 }
 
-async function appel<T>(chemin: string, { methode = 'GET', corps, delai = 5000 }: { methode?: string; corps?: unknown; delai?: number } = {}): Promise<T> {
+async function appel<T>(chemin: string, { methode = 'GET', corps, delai = 5000, adresse = ADRESSE_AGENT }: { methode?: string; corps?: unknown; delai?: number; adresse?: string } = {}): Promise<T> {
   const controle = new AbortController();
   const minuterie = setTimeout(() => controle.abort(), delai);
   let reponse: Response;
   try {
-    reponse = await fetch(ADRESSE_AGENT + chemin, {
+    reponse = await fetch(adresse + chemin, {
       method: methode,
       headers: corps ? { 'Content-Type': 'application/json' } : undefined,
       body: corps ? JSON.stringify(corps) : undefined,
@@ -74,13 +80,25 @@ async function appel<T>(chemin: string, { methode = 'GET', corps, delai = 5000 }
   return donnees as T;
 }
 
-/** État de l'agent ({ version, poste, configuration }) ou null s'il ne répond pas. */
+/**
+ * État de l'agent du restaurant ({ version, poste, configuration }) ou null s'il ne répond pas.
+ * Essaie l'adresse déjà trouvée, puis les autres ; ignore les agents d'autres applications
+ * (pressing, pharmacie…) qui peuvent occuper le même port sur le PC.
+ */
 export async function etatAgent(): Promise<EtatAgent | null> {
-  try {
-    return await appel<EtatAgent>('/etat', { delai: 2500 });
-  } catch {
-    return null;
+  const adresses = [ADRESSE_AGENT, ...ADRESSES_AGENT.filter((a) => a !== ADRESSE_AGENT)];
+  for (const adresse of adresses) {
+    try {
+      const etat = await appel<EtatAgent>('/etat', { delai: 2500, adresse });
+      if (etat?.agent === NOM_AGENT) {
+        ADRESSE_AGENT = adresse;
+        return etat;
+      }
+    } catch {
+      /* pas d'agent à cette adresse : essayer la suivante */
+    }
   }
+  return null;
 }
 
 /** Imprimantes Windows et ports COM du poste. */
