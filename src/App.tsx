@@ -6,6 +6,7 @@ import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import TablesPage from './pages/TablesPage';
+import QrCodesPage from './pages/QrCodesPage';
 import CommandesPage from './pages/CommandesPage';
 import MenuPage from './pages/MenuPage';
 import PlanningPage from './pages/PlanningPage';
@@ -45,6 +46,7 @@ export default function App() {
           <Route element={<ProtectedLayout />}>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/tables" element={<TablesPage />} />
+            <Route path="/tables/qrcodes" element={<QrCodesPage />} />
             <Route path="/commandes" element={<CommandesPage />} />
             <Route path="/menu" element={<MenuPage />} />
             <Route path="/planning" element={<PlanningPage />} />

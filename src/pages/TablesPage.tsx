@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { tablesApi, zonesApi } from '../services/api';
 import { useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 import type { RootState } from '../store';
 import { useToast } from '../services/toast';
 import { useDialog } from '../services/dialog';
@@ -70,7 +71,10 @@ export default function TablesPage() {
     <div className="p-6 animate-fadeIn">
       <div className="flex items-center justify-between mb-4">
         <div><h1 className="text-2xl font-extrabold text-gray-800">🪑 Tables</h1><p className="text-gray-400 text-sm">{uniqueTables.length} table(s)</p></div>
-        <button onClick={() => { resetForm(); setShowForm(true); }} className="bg-orange-500 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-orange-600 cursor-pointer shadow-sm">+ Ajouter</button>
+        <div className="flex gap-3">
+          <Link to="/tables/qrcodes" className="bg-white border-2 border-orange-500 text-orange-600 px-5 py-2.5 rounded-xl font-semibold hover:bg-orange-50 shadow-sm">📱 QR Codes</Link>
+          <button onClick={() => { resetForm(); setShowForm(true); }} className="bg-orange-500 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-orange-600 cursor-pointer shadow-sm">+ Ajouter</button>
+        </div>
       </div>
       <div className="flex gap-3 mb-6 flex-wrap">
         <select value={filterZone} onChange={e => setFilterZone(e.target.value)} className="h-10 bg-white border rounded-xl px-3 text-sm"><option value="TOUS">Toutes zones</option>{zoneOptions.map(z => <option key={z} value={z}>{z}</option>)}</select>
